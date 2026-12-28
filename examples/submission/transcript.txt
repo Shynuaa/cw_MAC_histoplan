@@ -1,0 +1,662 @@
+HistoPlan — фактический сеанс LIVE / OpenRouter
+Источник: session.json, выгруженный пользователем из веб-интерфейса.
+Это текстовое представление сохранённого журнала; новая генерация не выполнялась.
+Планировщик: LLM; Рецензент: правила; данные HistoDemo вымышлены.
+Обучение классификатора не выполнялось.
+
+Событие 1 · обращение 1 · user → planner · request
+{
+  "text": "Составь воспроизводимый план эксперимента. Учти CPU и бюджет 2 часа.",
+  "brief_update": {
+    "research_question": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+    "dataset": "HistoDemo — вымышленный учебный реестр",
+    "classes": [
+      "benign",
+      "tumor"
+    ],
+    "hardware": "cpu",
+    "time_budget_hours": 2,
+    "seed": 42
+  },
+  "memory_before": {
+    "brief": {},
+    "turns": 1,
+    "has_manifest": false,
+    "has_plan": false,
+    "last_decision": null
+  },
+  "remembered_fields": [],
+  "manifest_updated": true
+}
+
+Событие 2 · обращение 1 · planner → tool · inspect_manifest
+{
+  "classes": [
+    "benign",
+    "tumor"
+  ]
+}
+
+Событие 3 · обращение 1 · tool → planner · manifest_audit
+{
+  "version": "83f4419dd5f5",
+  "status": "incomplete",
+  "records": 6,
+  "patients": 6,
+  "counts": {
+    "train": 4,
+    "validation": 2,
+    "test": 0
+  },
+  "class_counts": {
+    "train": {
+      "benign": 2,
+      "tumor": 2
+    },
+    "validation": {
+      "benign": 1,
+      "tumor": 1
+    },
+    "test": {
+      "benign": 0,
+      "tumor": 0
+    }
+  },
+  "overlaps": [],
+  "missing": [
+    "полный список test"
+  ],
+  "blockers": [
+    "Не хватает: полный список test."
+  ],
+  "note": "Полнота и единый смысл ID заявлены пользователем; изображения и правильность меток не проверялись."
+}
+
+Событие 4 · обращение 1 · llm → planner · model_response
+{
+  "role": "planner",
+  "requested_model": "nvidia/nemotron-3.5-super-vl:free",
+  "returned_model": "nvidia/nemotron-3.5-super-vl:free",
+  "request_id": "gen-1798495074-bggKbLrF6d4jNzf8D5Mh",
+  "response": {
+    "action": "propose",
+    "plan": {
+      "objective": "Построить воспроизводимый baseline классификации гистологических патчей benign vs tumor на CPU в рамках 2 часов.",
+      "baseline": {
+        "model": "resnet18_frozen",
+        "rationale": "Предобученный экстрактор с обучаемой линейной головой подходит для CPU и короткого бюджета."
+      },
+      "split": {
+        "unit": "patient",
+        "strategy": "use_existing_after_audit",
+        "rationale": "Нужно проверить отсутствие утечек между patient и дозаписать отсутствующий test из реестра."
+      },
+      "metrics": {
+        "primary": "macro_f1",
+        "secondary": [
+          "per_class_recall",
+          "confusion_matrix"
+        ],
+        "rationale": "Сбалансированные классы и малый объём требуют устойчивого к дисбалансу первичного показателя."
+      },
+      "protocol": {
+        "seed": 42,
+        "max_epochs": 5,
+        "pilot_minutes": 10,
+        "augmentation_scope": "train_only",
+        "preprocessing_fit": "train_only",
+        "model_selection": "validation_only",
+        "test_policy": "once_after_selection",
+        "stop_at_budget": true
+      },
+      "steps": [
+        "Проверить манифест и дозаписать отсутствующие test-записи по patient.",
+        "Аудитировать split: исключить пересечения patient между train, validation, test.",
+        "Запустить пилот на части train не более 10 минут и замерить время эпохи.",
+        "Обучить frozen ResNet18 на train, подбирать параметры только по validation, не более 5 эпох.",
+        "Оценить финальную модель один раз на test после остановки по бюджету или лимиту эпох."
+      ],
+      "reproducibility": [
+        "Сохранить версии манифеста, библиотек, конфигурацию и seed 42.",
+        "Записать журнал обучения, checkpoints и метрики train/validation/test.",
+        "Фиксировать preprocessing, augmentation и порядок данных."
+      ],
+      "limitations": [
+        "План не гарантирует уложиться в 2 часа до завершения всех эпох.",
+        "Результат не является медицински валидированным диагностическим инструментом."
+      ]
+    }
+  }
+}
+
+Событие 5 · обращение 1 · planner → reviewer · proposal
+{
+  "plan": {
+    "objective": "Построить воспроизводимый baseline классификации гистологических патчей benign vs tumor на CPU в рамках 2 часов.",
+    "baseline": {
+      "model": "resnet18_frozen",
+      "rationale": "Предобученный экстрактор с обучаемой линейной головой подходит для CPU и короткого бюджета."
+    },
+    "split": {
+      "unit": "patient",
+      "strategy": "use_existing_after_audit",
+      "rationale": "Нужно проверить отсутствие утечек между patient и дозаписать отсутствующий test из реестра."
+    },
+    "metrics": {
+      "primary": "macro_f1",
+      "secondary": [
+        "per_class_recall",
+        "confusion_matrix"
+      ],
+      "rationale": "Сбалансированные классы и малый объём требуют устойчивого к дисбалансу первичного показателя."
+    },
+    "protocol": {
+      "seed": 42,
+      "max_epochs": 5,
+      "pilot_minutes": 10,
+      "augmentation_scope": "train_only",
+      "preprocessing_fit": "train_only",
+      "model_selection": "validation_only",
+      "test_policy": "once_after_selection",
+      "stop_at_budget": true
+    },
+    "steps": [
+      "Проверить манифест и дозаписать отсутствующие test-записи по patient.",
+      "Аудитировать split: исключить пересечения patient между train, validation, test.",
+      "Запустить пилот на части train не более 10 минут и замерить время эпохи.",
+      "Обучить frozen ResNet18 на train, подбирать параметры только по validation, не более 5 эпох.",
+      "Оценить финальную модель один раз на test после остановки по бюджету или лимиту эпох."
+    ],
+    "reproducibility": [
+      "Сохранить версии манифеста, библиотек, конфигурацию и seed 42.",
+      "Записать журнал обучения, checkpoints и метрики train/validation/test.",
+      "Фиксировать preprocessing, augmentation и порядок данных."
+    ],
+    "limitations": [
+      "План не гарантирует уложиться в 2 часа до завершения всех эпох.",
+      "Результат не является медицински валидированным диагностическим инструментом."
+    ]
+  },
+  "revision": 0
+}
+
+Событие 6 · обращение 1 · reviewer → tool · check_plan
+{
+  "brief": {
+    "research_question": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+    "dataset": "HistoDemo — вымышленный учебный реестр",
+    "classes": [
+      "benign",
+      "tumor"
+    ],
+    "hardware": "cpu",
+    "time_budget_hours": 2,
+    "seed": 42
+  },
+  "plan": {
+    "objective": "Построить воспроизводимый baseline классификации гистологических патчей benign vs tumor на CPU в рамках 2 часов.",
+    "baseline": {
+      "model": "resnet18_frozen",
+      "rationale": "Предобученный экстрактор с обучаемой линейной головой подходит для CPU и короткого бюджета."
+    },
+    "split": {
+      "unit": "patient",
+      "strategy": "use_existing_after_audit",
+      "rationale": "Нужно проверить отсутствие утечек между patient и дозаписать отсутствующий test из реестра."
+    },
+    "metrics": {
+      "primary": "macro_f1",
+      "secondary": [
+        "per_class_recall",
+        "confusion_matrix"
+      ],
+      "rationale": "Сбалансированные классы и малый объём требуют устойчивого к дисбалансу первичного показателя."
+    },
+    "protocol": {
+      "seed": 42,
+      "max_epochs": 5,
+      "pilot_minutes": 10,
+      "augmentation_scope": "train_only",
+      "preprocessing_fit": "train_only",
+      "model_selection": "validation_only",
+      "test_policy": "once_after_selection",
+      "stop_at_budget": true
+    },
+    "steps": [
+      "Проверить манифест и дозаписать отсутствующие test-записи по patient.",
+      "Аудитировать split: исключить пересечения patient между train, validation, test.",
+      "Запустить пилот на части train не более 10 минут и замерить время эпохи.",
+      "Обучить frozen ResNet18 на train, подбирать параметры только по validation, не более 5 эпох.",
+      "Оценить финальную модель один раз на test после остановки по бюджету или лимиту эпох."
+    ],
+    "reproducibility": [
+      "Сохранить версии манифеста, библиотек, конфигурацию и seed 42.",
+      "Записать журнал обучения, checkpoints и метрики train/validation/test.",
+      "Фиксировать preprocessing, augmentation и порядок данных."
+    ],
+    "limitations": [
+      "План не гарантирует уложиться в 2 часа до завершения всех эпох.",
+      "Результат не является медицински валидированным диагностическим инструментом."
+    ]
+  }
+}
+
+Событие 7 · обращение 1 · tool → reviewer · plan_check
+{
+  "issues": []
+}
+
+Событие 8 · обращение 1 · reviewer → planner · review
+{
+  "decision": "ask_data",
+  "message": "План предварительный. Нужно дополнить или исправить реестр.",
+  "changes": [
+    "Не хватает: полный список test."
+  ],
+  "source": "rules"
+}
+
+Событие 9 · обращение 1 · orchestrator → user · result
+{
+  "status": "needs_data",
+  "text": "Предварительный план подготовлен. До запуска нужно дополнить или исправить реестр.",
+  "review": {
+    "decision": "ask_data",
+    "message": "План предварительный. Нужно дополнить или исправить реестр.",
+    "changes": [
+      "Не хватает: полный список test."
+    ],
+    "source": "rules"
+  },
+  "audit": {
+    "version": "83f4419dd5f5",
+    "status": "incomplete",
+    "records": 6,
+    "patients": 6,
+    "counts": {
+      "train": 4,
+      "validation": 2,
+      "test": 0
+    },
+    "class_counts": {
+      "train": {
+        "benign": 2,
+        "tumor": 2
+      },
+      "validation": {
+        "benign": 1,
+        "tumor": 1
+      },
+      "test": {
+        "benign": 0,
+        "tumor": 0
+      }
+    },
+    "overlaps": [],
+    "missing": [
+      "полный список test"
+    ],
+    "blockers": [
+      "Не хватает: полный список test."
+    ],
+    "note": "Полнота и единый смысл ID заявлены пользователем; изображения и правильность меток не проверялись."
+  },
+  "memory": {
+    "brief": {
+      "research_question": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+      "dataset": "HistoDemo — вымышленный учебный реестр",
+      "classes": [
+        "benign",
+        "tumor"
+      ],
+      "hardware": "cpu",
+      "time_budget_hours": 2,
+      "seed": 42
+    },
+    "turns": 1,
+    "has_manifest": true,
+    "has_plan": true,
+    "last_decision": "ask_data"
+  },
+  "performance": {
+    "elapsed_seconds": 7.639,
+    "network_calls": 1
+  },
+  "usage": {
+    "used": 7,
+    "limit": 30,
+    "remaining": 23,
+    "day": "2026-12-28",
+    "timezone": "UTC",
+    "scope": "this_application",
+    "request_timeout_seconds": 45,
+    "review_mode": "rules",
+    "max_calls_per_action": 1
+  }
+}
+
+Событие 10 · обращение 2 · user → planner · request
+{
+  "text": "Добавила полный test. Обнови план с учётом прежних условий.",
+  "brief_update": {},
+  "memory_before": {
+    "brief": {
+      "research_question": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+      "dataset": "HistoDemo — вымышленный учебный реестр",
+      "classes": [
+        "benign",
+        "tumor"
+      ],
+      "hardware": "cpu",
+      "time_budget_hours": 2,
+      "seed": 42
+    },
+    "turns": 2,
+    "has_manifest": true,
+    "has_plan": true,
+    "last_decision": "ask_data"
+  },
+  "remembered_fields": [
+    "classes",
+    "dataset",
+    "hardware",
+    "research_question",
+    "seed",
+    "time_budget_hours"
+  ],
+  "manifest_updated": true
+}
+
+Событие 11 · обращение 2 · planner → tool · inspect_manifest
+{
+  "classes": [
+    "benign",
+    "tumor"
+  ]
+}
+
+Событие 12 · обращение 2 · tool → planner · manifest_audit
+{
+  "version": "05cf19a80920",
+  "status": "disjoint",
+  "records": 8,
+  "patients": 8,
+  "counts": {
+    "train": 4,
+    "validation": 2,
+    "test": 2
+  },
+  "class_counts": {
+    "train": {
+      "benign": 2,
+      "tumor": 2
+    },
+    "validation": {
+      "benign": 1,
+      "tumor": 1
+    },
+    "test": {
+      "benign": 1,
+      "tumor": 1
+    }
+  },
+  "overlaps": [],
+  "missing": [],
+  "blockers": [],
+  "note": "Полнота и единый смысл ID заявлены пользователем; изображения и правильность меток не проверялись."
+}
+
+Событие 13 · обращение 2 · llm → planner · model_response
+{
+  "role": "planner",
+  "requested_model": "nvidia/nemotron-3.5-super-vl:free",
+  "returned_model": "nvidia/nemotron-3.5-super-vl:free",
+  "request_id": "gen-1798495110-D7yOJnhJMRDwO2l4834l",
+  "response": {
+    "action": "propose",
+    "plan": {
+      "objective": "Построить воспроизводимый baseline классификации гистологических патчей benign vs tumor на CPU в рамках 2 часов и один раз оценить на полном test.",
+      "baseline": {
+        "model": "resnet18_frozen",
+        "rationale": "Предобученный экстрактор с обучаемой линейной головой подходит для CPU и короткого бюджета."
+      },
+      "split": {
+        "unit": "patient",
+        "strategy": "use_existing_after_audit",
+        "rationale": "Проверить отсутствие утечек между patient и использовать заявленный полный test из реестра."
+      },
+      "metrics": {
+        "primary": "macro_f1",
+        "secondary": [
+          "per_class_recall",
+          "confusion_matrix"
+        ],
+        "rationale": "Сбалансированные классы и малый объём требуют устойчивого к дисбалансу первичного показателя."
+      },
+      "protocol": {
+        "seed": 42,
+        "max_epochs": 5,
+        "pilot_minutes": 10,
+        "augmentation_scope": "train_only",
+        "preprocessing_fit": "train_only",
+        "model_selection": "validation_only",
+        "test_policy": "once_after_selection",
+        "stop_at_budget": true
+      },
+      "steps": [
+        "Проверить реестр на утечки patient между train, validation и test.",
+        "Запустить пилот на части train не более 10 минут.",
+        "Обучить модель на train с подбором только по validation.",
+        "Оценить выбранную модель один раз на полном test.",
+        "Сохранить конфигурацию, веса, журнал и метрики."
+      ],
+      "reproducibility": [
+        "Версии библиотек и реестра версии 05cf19a80920",
+        "Конфигурация обучения, seed 42 и журнал",
+        "Чекпоинты и метрики train, validation и test"
+      ],
+      "limitations": [
+        "Не гарантирует медицинскую пригодность или завершение обучения по времени",
+        "Не проверяет подлинность изображений и правильность меток"
+      ]
+    }
+  }
+}
+
+Событие 14 · обращение 2 · planner → reviewer · proposal
+{
+  "plan": {
+    "objective": "Построить воспроизводимый baseline классификации гистологических патчей benign vs tumor на CPU в рамках 2 часов и один раз оценить на полном test.",
+    "baseline": {
+      "model": "resnet18_frozen",
+      "rationale": "Предобученный экстрактор с обучаемой линейной головой подходит для CPU и короткого бюджета."
+    },
+    "split": {
+      "unit": "patient",
+      "strategy": "use_existing_after_audit",
+      "rationale": "Проверить отсутствие утечек между patient и использовать заявленный полный test из реестра."
+    },
+    "metrics": {
+      "primary": "macro_f1",
+      "secondary": [
+        "per_class_recall",
+        "confusion_matrix"
+      ],
+      "rationale": "Сбалансированные классы и малый объём требуют устойчивого к дисбалансу первичного показателя."
+    },
+    "protocol": {
+      "seed": 42,
+      "max_epochs": 5,
+      "pilot_minutes": 10,
+      "augmentation_scope": "train_only",
+      "preprocessing_fit": "train_only",
+      "model_selection": "validation_only",
+      "test_policy": "once_after_selection",
+      "stop_at_budget": true
+    },
+    "steps": [
+      "Проверить реестр на утечки patient между train, validation и test.",
+      "Запустить пилот на части train не более 10 минут.",
+      "Обучить модель на train с подбором только по validation.",
+      "Оценить выбранную модель один раз на полном test.",
+      "Сохранить конфигурацию, веса, журнал и метрики."
+    ],
+    "reproducibility": [
+      "Версии библиотек и реестра версии 05cf19a80920",
+      "Конфигурация обучения, seed 42 и журнал",
+      "Чекпоинты и метрики train, validation и test"
+    ],
+    "limitations": [
+      "Не гарантирует медицинскую пригодность или завершение обучения по времени",
+      "Не проверяет подлинность изображений и правильность меток"
+    ]
+  },
+  "revision": 0
+}
+
+Событие 15 · обращение 2 · reviewer → tool · check_plan
+{
+  "brief": {
+    "research_question": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+    "dataset": "HistoDemo — вымышленный учебный реестр",
+    "classes": [
+      "benign",
+      "tumor"
+    ],
+    "hardware": "cpu",
+    "time_budget_hours": 2,
+    "seed": 42
+  },
+  "plan": {
+    "objective": "Построить воспроизводимый baseline классификации гистологических патчей benign vs tumor на CPU в рамках 2 часов и один раз оценить на полном test.",
+    "baseline": {
+      "model": "resnet18_frozen",
+      "rationale": "Предобученный экстрактор с обучаемой линейной головой подходит для CPU и короткого бюджета."
+    },
+    "split": {
+      "unit": "patient",
+      "strategy": "use_existing_after_audit",
+      "rationale": "Проверить отсутствие утечек между patient и использовать заявленный полный test из реестра."
+    },
+    "metrics": {
+      "primary": "macro_f1",
+      "secondary": [
+        "per_class_recall",
+        "confusion_matrix"
+      ],
+      "rationale": "Сбалансированные классы и малый объём требуют устойчивого к дисбалансу первичного показателя."
+    },
+    "protocol": {
+      "seed": 42,
+      "max_epochs": 5,
+      "pilot_minutes": 10,
+      "augmentation_scope": "train_only",
+      "preprocessing_fit": "train_only",
+      "model_selection": "validation_only",
+      "test_policy": "once_after_selection",
+      "stop_at_budget": true
+    },
+    "steps": [
+      "Проверить реестр на утечки patient между train, validation и test.",
+      "Запустить пилот на части train не более 10 минут.",
+      "Обучить модель на train с подбором только по validation.",
+      "Оценить выбранную модель один раз на полном test.",
+      "Сохранить конфигурацию, веса, журнал и метрики."
+    ],
+    "reproducibility": [
+      "Версии библиотек и реестра версии 05cf19a80920",
+      "Конфигурация обучения, seed 42 и журнал",
+      "Чекпоинты и метрики train, validation и test"
+    ],
+    "limitations": [
+      "Не гарантирует медицинскую пригодность или завершение обучения по времени",
+      "Не проверяет подлинность изображений и правильность меток"
+    ]
+  }
+}
+
+Событие 16 · обращение 2 · tool → reviewer · plan_check
+{
+  "issues": []
+}
+
+Событие 17 · обращение 2 · reviewer → planner · review
+{
+  "decision": "accept",
+  "message": "Проверки протокола и реестра пройдены. Начните с пилота.",
+  "changes": [],
+  "source": "rules"
+}
+
+Событие 18 · обращение 2 · orchestrator → user · result
+{
+  "status": "reviewed",
+  "text": "План согласован по представленным условиям. Следующий шаг — пилотный замер.",
+  "review": {
+    "decision": "accept",
+    "message": "Проверки протокола и реестра пройдены. Начните с пилота.",
+    "changes": [],
+    "source": "rules"
+  },
+  "audit": {
+    "version": "05cf19a80920",
+    "status": "disjoint",
+    "records": 8,
+    "patients": 8,
+    "counts": {
+      "train": 4,
+      "validation": 2,
+      "test": 2
+    },
+    "class_counts": {
+      "train": {
+        "benign": 2,
+        "tumor": 2
+      },
+      "validation": {
+        "benign": 1,
+        "tumor": 1
+      },
+      "test": {
+        "benign": 1,
+        "tumor": 1
+      }
+    },
+    "overlaps": [],
+    "missing": [],
+    "blockers": [],
+    "note": "Полнота и единый смысл ID заявлены пользователем; изображения и правильность меток не проверялись."
+  },
+  "memory": {
+    "brief": {
+      "research_question": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+      "dataset": "HistoDemo — вымышленный учебный реестр",
+      "classes": [
+        "benign",
+        "tumor"
+      ],
+      "hardware": "cpu",
+      "time_budget_hours": 2,
+      "seed": 42
+    },
+    "turns": 2,
+    "has_manifest": true,
+    "has_plan": true,
+    "last_decision": "accept"
+  },
+  "performance": {
+    "elapsed_seconds": 25.879,
+    "network_calls": 1
+  },
+  "usage": {
+    "used": 8,
+    "limit": 30,
+    "remaining": 22,
+    "day": "2026-12-28",
+    "timezone": "UTC",
+    "scope": "this_application",
+    "request_timeout_seconds": 45,
+    "review_mode": "rules",
+    "max_calls_per_action": 1
+  }
+}

@@ -1,0 +1,9 @@
+sample_id,patient_id,split,label,site
+img_01,P01,train,benign,lab_A
+img_02,P02,train,benign,lab_B
+img_03,P03,train,tumor,lab_A
+img_04,P04,train,tumor,lab_B
+img_05,P05,validation,benign,lab_A
+img_06,P06,validation,tumor,lab_B
+img_07,P07,test,benign,lab_A
+img_08,P08,test,tumor,lab_B

@@ -1,0 +1,978 @@
+{
+  "mode": "demo",
+  "configured_model": "локальные правила; LLM не вызывается",
+  "review_mode": "rules",
+  "usage": null,
+  "memory": {
+    "brief": {
+      "research_question": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+      "dataset": "HistoDemo — вымышленный учебный реестр",
+      "classes": [
+        "benign",
+        "tumor"
+      ],
+      "hardware": "cpu",
+      "time_budget_hours": 2,
+      "seed": 42
+    },
+    "turns": 2,
+    "has_manifest": true,
+    "has_plan": true,
+    "last_decision": "accept"
+  },
+  "manifest": {
+    "complete_splits": [
+      "test",
+      "train",
+      "validation"
+    ],
+    "global_patient_ids": true,
+    "records": [
+      {
+        "sample_id": "img_01",
+        "patient_id": "P01",
+        "split": "train",
+        "label": "benign",
+        "site": "lab_A",
+        "row": 1
+      },
+      {
+        "sample_id": "img_02",
+        "patient_id": "P02",
+        "split": "train",
+        "label": "benign",
+        "site": "lab_B",
+        "row": 2
+      },
+      {
+        "sample_id": "img_03",
+        "patient_id": "P03",
+        "split": "train",
+        "label": "tumor",
+        "site": "lab_A",
+        "row": 3
+      },
+      {
+        "sample_id": "img_04",
+        "patient_id": "P04",
+        "split": "train",
+        "label": "tumor",
+        "site": "lab_B",
+        "row": 4
+      },
+      {
+        "sample_id": "img_05",
+        "patient_id": "P05",
+        "split": "validation",
+        "label": "benign",
+        "site": "lab_A",
+        "row": 5
+      },
+      {
+        "sample_id": "img_06",
+        "patient_id": "P06",
+        "split": "validation",
+        "label": "tumor",
+        "site": "lab_B",
+        "row": 6
+      },
+      {
+        "sample_id": "img_07",
+        "patient_id": "P07",
+        "split": "test",
+        "label": "benign",
+        "site": "lab_A",
+        "row": 7
+      },
+      {
+        "sample_id": "img_08",
+        "patient_id": "P08",
+        "split": "test",
+        "label": "tumor",
+        "site": "lab_B",
+        "row": 8
+      }
+    ]
+  },
+  "events": [
+    {
+      "seq": 1,
+      "turn": 1,
+      "from": "user",
+      "to": "planner",
+      "kind": "request",
+      "payload": {
+        "text": "Составь воспроизводимый план эксперимента. Учти CPU и бюджет 2 часа.",
+        "brief_update": {
+          "research_question": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+          "dataset": "HistoDemo — вымышленный учебный реестр",
+          "classes": [
+            "benign",
+            "tumor"
+          ],
+          "hardware": "cpu",
+          "time_budget_hours": 2,
+          "seed": 42
+        },
+        "memory_before": {
+          "brief": {},
+          "turns": 1,
+          "has_manifest": false,
+          "has_plan": false,
+          "last_decision": null
+        },
+        "remembered_fields": [],
+        "manifest_updated": true
+      }
+    },
+    {
+      "seq": 2,
+      "turn": 1,
+      "from": "planner",
+      "to": "tool",
+      "kind": "inspect_manifest",
+      "payload": {
+        "classes": [
+          "benign",
+          "tumor"
+        ]
+      }
+    },
+    {
+      "seq": 3,
+      "turn": 1,
+      "from": "tool",
+      "to": "planner",
+      "kind": "manifest_audit",
+      "payload": {
+        "version": "83f4419dd5f5",
+        "status": "incomplete",
+        "records": 6,
+        "patients": 6,
+        "counts": {
+          "train": 4,
+          "validation": 2,
+          "test": 0
+        },
+        "class_counts": {
+          "train": {
+            "benign": 2,
+            "tumor": 2
+          },
+          "validation": {
+            "benign": 1,
+            "tumor": 1
+          },
+          "test": {
+            "benign": 0,
+            "tumor": 0
+          }
+        },
+        "overlaps": [],
+        "missing": [
+          "полный список test"
+        ],
+        "blockers": [
+          "Не хватает: полный список test."
+        ],
+        "note": "Полнота и единый смысл ID заявлены пользователем; изображения и правильность меток не проверялись."
+      }
+    },
+    {
+      "seq": 4,
+      "turn": 1,
+      "from": "planner",
+      "to": "reviewer",
+      "kind": "proposal",
+      "payload": {
+        "plan": {
+          "objective": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+          "baseline": {
+            "model": "resnet18_frozen",
+            "rationale": "Начать с простого baseline; на CPU обучать линейную голову над замороженными признаками."
+          },
+          "split": {
+            "unit": "image",
+            "strategy": "use_existing_after_audit",
+            "rationale": "Использовать существующие split только после аудита patient_id."
+          },
+          "metrics": {
+            "primary": "accuracy",
+            "secondary": [
+              "per_class_recall",
+              "confusion_matrix"
+            ],
+            "rationale": "Оценить каждый класс, не ограничиваясь общей accuracy."
+          },
+          "protocol": {
+            "seed": 42,
+            "max_epochs": 5,
+            "pilot_minutes": 10,
+            "augmentation_scope": "train_only",
+            "preprocessing_fit": "train_only",
+            "model_selection": "validation_only",
+            "test_policy": "once_after_selection",
+            "stop_at_budget": true
+          },
+          "steps": [
+            "Проверить лицензию, происхождение данных и смысл меток классов.",
+            "Получить полный реестр и исключить пересечения пациентов между train, validation и test.",
+            "Зафиксировать resize 224×224; все обучаемые параметры обработки оценивать только по train.",
+            "Загрузить разрешённые предобученные веса; на CPU заморозить экстрактор и обучать линейную голову.",
+            "Выполнить пилот на части train, измерить время; при необходимости сократить объём и число эпох.",
+            "Обучать в пределах бюджета, выбирать checkpoint и гиперпараметры только по validation.",
+            "Один раз оценить выбранную модель на test и сохранить метрики по классам."
+          ],
+          "reproducibility": [
+            "Версии Python, ML-библиотек, ОС и сведения об оборудовании.",
+            "Реестр с patient_id и версия исходных данных.",
+            "Конфигурация обработки, seed, лимит времени и число эпох.",
+            "Журнал обучения, checkpoint и результаты validation/test."
+          ],
+          "limitations": [
+            "Время полного обучения неизвестно до пилотного замера.",
+            "Веса могут требовать загрузки; пригодность признаков для гистологии требует измерений.",
+            "Небольшой учебный реестр не доказывает статистическую надёжность или клиническую применимость."
+          ]
+        },
+        "revision": 0
+      }
+    },
+    {
+      "seq": 5,
+      "turn": 1,
+      "from": "reviewer",
+      "to": "tool",
+      "kind": "check_plan",
+      "payload": {
+        "brief": {
+          "research_question": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+          "dataset": "HistoDemo — вымышленный учебный реестр",
+          "classes": [
+            "benign",
+            "tumor"
+          ],
+          "hardware": "cpu",
+          "time_budget_hours": 2,
+          "seed": 42
+        },
+        "plan": {
+          "objective": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+          "baseline": {
+            "model": "resnet18_frozen",
+            "rationale": "Начать с простого baseline; на CPU обучать линейную голову над замороженными признаками."
+          },
+          "split": {
+            "unit": "image",
+            "strategy": "use_existing_after_audit",
+            "rationale": "Использовать существующие split только после аудита patient_id."
+          },
+          "metrics": {
+            "primary": "accuracy",
+            "secondary": [
+              "per_class_recall",
+              "confusion_matrix"
+            ],
+            "rationale": "Оценить каждый класс, не ограничиваясь общей accuracy."
+          },
+          "protocol": {
+            "seed": 42,
+            "max_epochs": 5,
+            "pilot_minutes": 10,
+            "augmentation_scope": "train_only",
+            "preprocessing_fit": "train_only",
+            "model_selection": "validation_only",
+            "test_policy": "once_after_selection",
+            "stop_at_budget": true
+          },
+          "steps": [
+            "Проверить лицензию, происхождение данных и смысл меток классов.",
+            "Получить полный реестр и исключить пересечения пациентов между train, validation и test.",
+            "Зафиксировать resize 224×224; все обучаемые параметры обработки оценивать только по train.",
+            "Загрузить разрешённые предобученные веса; на CPU заморозить экстрактор и обучать линейную голову.",
+            "Выполнить пилот на части train, измерить время; при необходимости сократить объём и число эпох.",
+            "Обучать в пределах бюджета, выбирать checkpoint и гиперпараметры только по validation.",
+            "Один раз оценить выбранную модель на test и сохранить метрики по классам."
+          ],
+          "reproducibility": [
+            "Версии Python, ML-библиотек, ОС и сведения об оборудовании.",
+            "Реестр с patient_id и версия исходных данных.",
+            "Конфигурация обработки, seed, лимит времени и число эпох.",
+            "Журнал обучения, checkpoint и результаты validation/test."
+          ],
+          "limitations": [
+            "Время полного обучения неизвестно до пилотного замера.",
+            "Веса могут требовать загрузки; пригодность признаков для гистологии требует измерений.",
+            "Небольшой учебный реестр не доказывает статистическую надёжность или клиническую применимость."
+          ]
+        }
+      }
+    },
+    {
+      "seq": 6,
+      "turn": 1,
+      "from": "tool",
+      "to": "reviewer",
+      "kind": "plan_check",
+      "payload": {
+        "issues": [
+          "Разделение должно выполняться по patient_id, а не по изображениям.",
+          "Основная метрика должна учитывать классы: macro_f1 или balanced_accuracy."
+        ]
+      }
+    },
+    {
+      "seq": 7,
+      "turn": 1,
+      "from": "reviewer",
+      "to": "planner",
+      "kind": "review",
+      "payload": {
+        "decision": "revise",
+        "message": "Разделяйте по patient_id; замените accuracy на macro_f1 или balanced_accuracy.",
+        "changes": [
+          "Разделение должно выполняться по patient_id, а не по изображениям.",
+          "Основная метрика должна учитывать классы: macro_f1 или balanced_accuracy."
+        ]
+      }
+    },
+    {
+      "seq": 8,
+      "turn": 1,
+      "from": "planner",
+      "to": "reviewer",
+      "kind": "proposal",
+      "payload": {
+        "plan": {
+          "objective": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+          "baseline": {
+            "model": "resnet18_frozen",
+            "rationale": "Начать с простого baseline; на CPU обучать линейную голову над замороженными признаками."
+          },
+          "split": {
+            "unit": "patient",
+            "strategy": "use_existing_after_audit",
+            "rationale": "Использовать существующие split только после аудита patient_id."
+          },
+          "metrics": {
+            "primary": "macro_f1",
+            "secondary": [
+              "per_class_recall",
+              "confusion_matrix"
+            ],
+            "rationale": "Оценить каждый класс, не ограничиваясь общей accuracy."
+          },
+          "protocol": {
+            "seed": 42,
+            "max_epochs": 5,
+            "pilot_minutes": 10,
+            "augmentation_scope": "train_only",
+            "preprocessing_fit": "train_only",
+            "model_selection": "validation_only",
+            "test_policy": "once_after_selection",
+            "stop_at_budget": true
+          },
+          "steps": [
+            "Проверить лицензию, происхождение данных и смысл меток классов.",
+            "Получить полный реестр и исключить пересечения пациентов между train, validation и test.",
+            "Зафиксировать resize 224×224; все обучаемые параметры обработки оценивать только по train.",
+            "Загрузить разрешённые предобученные веса; на CPU заморозить экстрактор и обучать линейную голову.",
+            "Выполнить пилот на части train, измерить время; при необходимости сократить объём и число эпох.",
+            "Обучать в пределах бюджета, выбирать checkpoint и гиперпараметры только по validation.",
+            "Один раз оценить выбранную модель на test и сохранить метрики по классам."
+          ],
+          "reproducibility": [
+            "Версии Python, ML-библиотек, ОС и сведения об оборудовании.",
+            "Реестр с patient_id и версия исходных данных.",
+            "Конфигурация обработки, seed, лимит времени и число эпох.",
+            "Журнал обучения, checkpoint и результаты validation/test."
+          ],
+          "limitations": [
+            "Время полного обучения неизвестно до пилотного замера.",
+            "Веса могут требовать загрузки; пригодность признаков для гистологии требует измерений.",
+            "Небольшой учебный реестр не доказывает статистическую надёжность или клиническую применимость."
+          ]
+        },
+        "revision": 1
+      }
+    },
+    {
+      "seq": 9,
+      "turn": 1,
+      "from": "reviewer",
+      "to": "tool",
+      "kind": "check_plan",
+      "payload": {
+        "brief": {
+          "research_question": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+          "dataset": "HistoDemo — вымышленный учебный реестр",
+          "classes": [
+            "benign",
+            "tumor"
+          ],
+          "hardware": "cpu",
+          "time_budget_hours": 2,
+          "seed": 42
+        },
+        "plan": {
+          "objective": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+          "baseline": {
+            "model": "resnet18_frozen",
+            "rationale": "Начать с простого baseline; на CPU обучать линейную голову над замороженными признаками."
+          },
+          "split": {
+            "unit": "patient",
+            "strategy": "use_existing_after_audit",
+            "rationale": "Использовать существующие split только после аудита patient_id."
+          },
+          "metrics": {
+            "primary": "macro_f1",
+            "secondary": [
+              "per_class_recall",
+              "confusion_matrix"
+            ],
+            "rationale": "Оценить каждый класс, не ограничиваясь общей accuracy."
+          },
+          "protocol": {
+            "seed": 42,
+            "max_epochs": 5,
+            "pilot_minutes": 10,
+            "augmentation_scope": "train_only",
+            "preprocessing_fit": "train_only",
+            "model_selection": "validation_only",
+            "test_policy": "once_after_selection",
+            "stop_at_budget": true
+          },
+          "steps": [
+            "Проверить лицензию, происхождение данных и смысл меток классов.",
+            "Получить полный реестр и исключить пересечения пациентов между train, validation и test.",
+            "Зафиксировать resize 224×224; все обучаемые параметры обработки оценивать только по train.",
+            "Загрузить разрешённые предобученные веса; на CPU заморозить экстрактор и обучать линейную голову.",
+            "Выполнить пилот на части train, измерить время; при необходимости сократить объём и число эпох.",
+            "Обучать в пределах бюджета, выбирать checkpoint и гиперпараметры только по validation.",
+            "Один раз оценить выбранную модель на test и сохранить метрики по классам."
+          ],
+          "reproducibility": [
+            "Версии Python, ML-библиотек, ОС и сведения об оборудовании.",
+            "Реестр с patient_id и версия исходных данных.",
+            "Конфигурация обработки, seed, лимит времени и число эпох.",
+            "Журнал обучения, checkpoint и результаты validation/test."
+          ],
+          "limitations": [
+            "Время полного обучения неизвестно до пилотного замера.",
+            "Веса могут требовать загрузки; пригодность признаков для гистологии требует измерений.",
+            "Небольшой учебный реестр не доказывает статистическую надёжность или клиническую применимость."
+          ]
+        }
+      }
+    },
+    {
+      "seq": 10,
+      "turn": 1,
+      "from": "tool",
+      "to": "reviewer",
+      "kind": "plan_check",
+      "payload": {
+        "issues": []
+      }
+    },
+    {
+      "seq": 11,
+      "turn": 1,
+      "from": "reviewer",
+      "to": "planner",
+      "kind": "review",
+      "payload": {
+        "decision": "ask_data",
+        "message": "План исправлен. До запуска устраните замечания к данным.",
+        "changes": [
+          "Не хватает: полный список test."
+        ]
+      }
+    },
+    {
+      "seq": 12,
+      "turn": 1,
+      "from": "orchestrator",
+      "to": "user",
+      "kind": "result",
+      "payload": {
+        "status": "needs_data",
+        "text": "Предварительный план подготовлен. До запуска нужно дополнить или исправить реестр.",
+        "plan": {
+          "objective": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+          "baseline": {
+            "model": "resnet18_frozen",
+            "rationale": "Начать с простого baseline; на CPU обучать линейную голову над замороженными признаками."
+          },
+          "split": {
+            "unit": "patient",
+            "strategy": "use_existing_after_audit",
+            "rationale": "Использовать существующие split только после аудита patient_id."
+          },
+          "metrics": {
+            "primary": "macro_f1",
+            "secondary": [
+              "per_class_recall",
+              "confusion_matrix"
+            ],
+            "rationale": "Оценить каждый класс, не ограничиваясь общей accuracy."
+          },
+          "protocol": {
+            "seed": 42,
+            "max_epochs": 5,
+            "pilot_minutes": 10,
+            "augmentation_scope": "train_only",
+            "preprocessing_fit": "train_only",
+            "model_selection": "validation_only",
+            "test_policy": "once_after_selection",
+            "stop_at_budget": true
+          },
+          "steps": [
+            "Проверить лицензию, происхождение данных и смысл меток классов.",
+            "Получить полный реестр и исключить пересечения пациентов между train, validation и test.",
+            "Зафиксировать resize 224×224; все обучаемые параметры обработки оценивать только по train.",
+            "Загрузить разрешённые предобученные веса; на CPU заморозить экстрактор и обучать линейную голову.",
+            "Выполнить пилот на части train, измерить время; при необходимости сократить объём и число эпох.",
+            "Обучать в пределах бюджета, выбирать checkpoint и гиперпараметры только по validation.",
+            "Один раз оценить выбранную модель на test и сохранить метрики по классам."
+          ],
+          "reproducibility": [
+            "Версии Python, ML-библиотек, ОС и сведения об оборудовании.",
+            "Реестр с patient_id и версия исходных данных.",
+            "Конфигурация обработки, seed, лимит времени и число эпох.",
+            "Журнал обучения, checkpoint и результаты validation/test."
+          ],
+          "limitations": [
+            "Время полного обучения неизвестно до пилотного замера.",
+            "Веса могут требовать загрузки; пригодность признаков для гистологии требует измерений.",
+            "Небольшой учебный реестр не доказывает статистическую надёжность или клиническую применимость."
+          ]
+        },
+        "review": {
+          "decision": "ask_data",
+          "message": "План исправлен. До запуска устраните замечания к данным.",
+          "changes": [
+            "Не хватает: полный список test."
+          ]
+        },
+        "audit": {
+          "version": "83f4419dd5f5",
+          "status": "incomplete",
+          "records": 6,
+          "patients": 6,
+          "counts": {
+            "train": 4,
+            "validation": 2,
+            "test": 0
+          },
+          "class_counts": {
+            "train": {
+              "benign": 2,
+              "tumor": 2
+            },
+            "validation": {
+              "benign": 1,
+              "tumor": 1
+            },
+            "test": {
+              "benign": 0,
+              "tumor": 0
+            }
+          },
+          "overlaps": [],
+          "missing": [
+            "полный список test"
+          ],
+          "blockers": [
+            "Не хватает: полный список test."
+          ],
+          "note": "Полнота и единый смысл ID заявлены пользователем; изображения и правильность меток не проверялись."
+        },
+        "memory": {
+          "brief": {
+            "research_question": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+            "dataset": "HistoDemo — вымышленный учебный реестр",
+            "classes": [
+              "benign",
+              "tumor"
+            ],
+            "hardware": "cpu",
+            "time_budget_hours": 2,
+            "seed": 42
+          },
+          "turns": 1,
+          "has_manifest": true,
+          "has_plan": true,
+          "last_decision": "ask_data"
+        },
+        "mode": "demo",
+        "markdown": "# План эксперимента HistoPlan\n\n**Статус:** needs_data\n**Датасет:** HistoDemo — вымышленный учебный реестр\n**Оборудование:** cpu\n**Бюджет:** 2 ч; **seed:** 42\n\n## Цель\nПостроить воспроизводимый baseline классификации гистологических патчей на benign и tumor.\n\n## Baseline\n- **model:** resnet18_frozen\n- **rationale:** Начать с простого baseline; на CPU обучать линейную голову над замороженными признаками.\n\n## Разделение\n- **unit:** patient\n- **strategy:** use_existing_after_audit\n- **rationale:** Использовать существующие split только после аудита patient_id.\n\n## Метрики\n- **primary:** macro_f1\n- **secondary:** per_class_recall, confusion_matrix\n- **rationale:** Оценить каждый класс, не ограничиваясь общей accuracy.\n\n## Протокол\n- **seed:** 42\n- **max_epochs:** 5\n- **pilot_minutes:** 10\n- **augmentation_scope:** train_only\n- **preprocessing_fit:** train_only\n- **model_selection:** validation_only\n- **test_policy:** once_after_selection\n- **stop_at_budget:** True\n\n## Порядок работы\n1. Проверить лицензию, происхождение данных и смысл меток классов.\n2. Получить полный реестр и исключить пересечения пациентов между train, validation и test.\n3. Зафиксировать resize 224×224; все обучаемые параметры обработки оценивать только по train.\n4. Загрузить разрешённые предобученные веса; на CPU заморозить экстрактор и обучать линейную голову.\n5. Выполнить пилот на части train, измерить время; при необходимости сократить объём и число эпох.\n6. Обучать в пределах бюджета, выбирать checkpoint и гиперпараметры только по validation.\n7. Один раз оценить выбранную модель на test и сохранить метрики по классам.\n\n## Что сохранить\n1. Версии Python, ML-библиотек, ОС и сведения об оборудовании.\n2. Реестр с patient_id и версия исходных данных.\n3. Конфигурация обработки, seed, лимит времени и число эпох.\n4. Журнал обучения, checkpoint и результаты validation/test.\n\n## Ограничения\n1. Время полного обучения неизвестно до пилотного замера.\n2. Веса могут требовать загрузки; пригодность признаков для гистологии требует измерений.\n3. Небольшой учебный реестр не доказывает статистическую надёжность или клиническую применимость.\n\n## Рецензия\nПлан исправлен. До запуска устраните замечания к данным.\n- Не хватает: полный список test.\n\n## Аудит данных\nСтатус: incomplete\n- Не хватает: полный список test.\n\nЭто предложенный протокол, а не результаты выполненного обучения.\n",
+        "usage": null,
+        "cache_hit": false,
+        "performance": {
+          "elapsed_seconds": 0.0,
+          "network_calls": 0
+        }
+      }
+    },
+    {
+      "seq": 13,
+      "turn": 2,
+      "from": "user",
+      "to": "planner",
+      "kind": "request",
+      "payload": {
+        "text": "Добавила полный test. Обнови план с учётом прежних условий.",
+        "brief_update": {},
+        "memory_before": {
+          "brief": {
+            "research_question": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+            "dataset": "HistoDemo — вымышленный учебный реестр",
+            "classes": [
+              "benign",
+              "tumor"
+            ],
+            "hardware": "cpu",
+            "time_budget_hours": 2,
+            "seed": 42
+          },
+          "turns": 2,
+          "has_manifest": true,
+          "has_plan": true,
+          "last_decision": "ask_data"
+        },
+        "remembered_fields": [
+          "classes",
+          "dataset",
+          "hardware",
+          "research_question",
+          "seed",
+          "time_budget_hours"
+        ],
+        "manifest_updated": true
+      }
+    },
+    {
+      "seq": 14,
+      "turn": 2,
+      "from": "planner",
+      "to": "tool",
+      "kind": "inspect_manifest",
+      "payload": {
+        "classes": [
+          "benign",
+          "tumor"
+        ]
+      }
+    },
+    {
+      "seq": 15,
+      "turn": 2,
+      "from": "tool",
+      "to": "planner",
+      "kind": "manifest_audit",
+      "payload": {
+        "version": "05cf19a80920",
+        "status": "disjoint",
+        "records": 8,
+        "patients": 8,
+        "counts": {
+          "train": 4,
+          "validation": 2,
+          "test": 2
+        },
+        "class_counts": {
+          "train": {
+            "benign": 2,
+            "tumor": 2
+          },
+          "validation": {
+            "benign": 1,
+            "tumor": 1
+          },
+          "test": {
+            "benign": 1,
+            "tumor": 1
+          }
+        },
+        "overlaps": [],
+        "missing": [],
+        "blockers": [],
+        "note": "Полнота и единый смысл ID заявлены пользователем; изображения и правильность меток не проверялись."
+      }
+    },
+    {
+      "seq": 16,
+      "turn": 2,
+      "from": "planner",
+      "to": "reviewer",
+      "kind": "proposal",
+      "payload": {
+        "plan": {
+          "objective": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+          "baseline": {
+            "model": "resnet18_frozen",
+            "rationale": "Начать с простого baseline; на CPU обучать линейную голову над замороженными признаками."
+          },
+          "split": {
+            "unit": "patient",
+            "strategy": "use_existing_after_audit",
+            "rationale": "Использовать существующие split только после аудита patient_id."
+          },
+          "metrics": {
+            "primary": "macro_f1",
+            "secondary": [
+              "per_class_recall",
+              "confusion_matrix"
+            ],
+            "rationale": "Оценить каждый класс, не ограничиваясь общей accuracy."
+          },
+          "protocol": {
+            "seed": 42,
+            "max_epochs": 5,
+            "pilot_minutes": 10,
+            "augmentation_scope": "train_only",
+            "preprocessing_fit": "train_only",
+            "model_selection": "validation_only",
+            "test_policy": "once_after_selection",
+            "stop_at_budget": true
+          },
+          "steps": [
+            "Проверить лицензию, происхождение данных и смысл меток классов.",
+            "Получить полный реестр и исключить пересечения пациентов между train, validation и test.",
+            "Зафиксировать resize 224×224; все обучаемые параметры обработки оценивать только по train.",
+            "Загрузить разрешённые предобученные веса; на CPU заморозить экстрактор и обучать линейную голову.",
+            "Выполнить пилот на части train, измерить время; при необходимости сократить объём и число эпох.",
+            "Обучать в пределах бюджета, выбирать checkpoint и гиперпараметры только по validation.",
+            "Один раз оценить выбранную модель на test и сохранить метрики по классам."
+          ],
+          "reproducibility": [
+            "Версии Python, ML-библиотек, ОС и сведения об оборудовании.",
+            "Реестр с patient_id и версия исходных данных.",
+            "Конфигурация обработки, seed, лимит времени и число эпох.",
+            "Журнал обучения, checkpoint и результаты validation/test."
+          ],
+          "limitations": [
+            "Время полного обучения неизвестно до пилотного замера.",
+            "Веса могут требовать загрузки; пригодность признаков для гистологии требует измерений.",
+            "Небольшой учебный реестр не доказывает статистическую надёжность или клиническую применимость."
+          ]
+        },
+        "revision": 0
+      }
+    },
+    {
+      "seq": 17,
+      "turn": 2,
+      "from": "reviewer",
+      "to": "tool",
+      "kind": "check_plan",
+      "payload": {
+        "brief": {
+          "research_question": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+          "dataset": "HistoDemo — вымышленный учебный реестр",
+          "classes": [
+            "benign",
+            "tumor"
+          ],
+          "hardware": "cpu",
+          "time_budget_hours": 2,
+          "seed": 42
+        },
+        "plan": {
+          "objective": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+          "baseline": {
+            "model": "resnet18_frozen",
+            "rationale": "Начать с простого baseline; на CPU обучать линейную голову над замороженными признаками."
+          },
+          "split": {
+            "unit": "patient",
+            "strategy": "use_existing_after_audit",
+            "rationale": "Использовать существующие split только после аудита patient_id."
+          },
+          "metrics": {
+            "primary": "macro_f1",
+            "secondary": [
+              "per_class_recall",
+              "confusion_matrix"
+            ],
+            "rationale": "Оценить каждый класс, не ограничиваясь общей accuracy."
+          },
+          "protocol": {
+            "seed": 42,
+            "max_epochs": 5,
+            "pilot_minutes": 10,
+            "augmentation_scope": "train_only",
+            "preprocessing_fit": "train_only",
+            "model_selection": "validation_only",
+            "test_policy": "once_after_selection",
+            "stop_at_budget": true
+          },
+          "steps": [
+            "Проверить лицензию, происхождение данных и смысл меток классов.",
+            "Получить полный реестр и исключить пересечения пациентов между train, validation и test.",
+            "Зафиксировать resize 224×224; все обучаемые параметры обработки оценивать только по train.",
+            "Загрузить разрешённые предобученные веса; на CPU заморозить экстрактор и обучать линейную голову.",
+            "Выполнить пилот на части train, измерить время; при необходимости сократить объём и число эпох.",
+            "Обучать в пределах бюджета, выбирать checkpoint и гиперпараметры только по validation.",
+            "Один раз оценить выбранную модель на test и сохранить метрики по классам."
+          ],
+          "reproducibility": [
+            "Версии Python, ML-библиотек, ОС и сведения об оборудовании.",
+            "Реестр с patient_id и версия исходных данных.",
+            "Конфигурация обработки, seed, лимит времени и число эпох.",
+            "Журнал обучения, checkpoint и результаты validation/test."
+          ],
+          "limitations": [
+            "Время полного обучения неизвестно до пилотного замера.",
+            "Веса могут требовать загрузки; пригодность признаков для гистологии требует измерений.",
+            "Небольшой учебный реестр не доказывает статистическую надёжность или клиническую применимость."
+          ]
+        }
+      }
+    },
+    {
+      "seq": 18,
+      "turn": 2,
+      "from": "tool",
+      "to": "reviewer",
+      "kind": "plan_check",
+      "payload": {
+        "issues": []
+      }
+    },
+    {
+      "seq": 19,
+      "turn": 2,
+      "from": "reviewer",
+      "to": "planner",
+      "kind": "review",
+      "payload": {
+        "decision": "accept",
+        "message": "Протокол согласован по представленным условиям и реестру. Начните с пилота.",
+        "changes": []
+      }
+    },
+    {
+      "seq": 20,
+      "turn": 2,
+      "from": "orchestrator",
+      "to": "user",
+      "kind": "result",
+      "payload": {
+        "status": "reviewed",
+        "text": "План согласован по представленным условиям. Следующий шаг — пилотный замер.",
+        "plan": {
+          "objective": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+          "baseline": {
+            "model": "resnet18_frozen",
+            "rationale": "Начать с простого baseline; на CPU обучать линейную голову над замороженными признаками."
+          },
+          "split": {
+            "unit": "patient",
+            "strategy": "use_existing_after_audit",
+            "rationale": "Использовать существующие split только после аудита patient_id."
+          },
+          "metrics": {
+            "primary": "macro_f1",
+            "secondary": [
+              "per_class_recall",
+              "confusion_matrix"
+            ],
+            "rationale": "Оценить каждый класс, не ограничиваясь общей accuracy."
+          },
+          "protocol": {
+            "seed": 42,
+            "max_epochs": 5,
+            "pilot_minutes": 10,
+            "augmentation_scope": "train_only",
+            "preprocessing_fit": "train_only",
+            "model_selection": "validation_only",
+            "test_policy": "once_after_selection",
+            "stop_at_budget": true
+          },
+          "steps": [
+            "Проверить лицензию, происхождение данных и смысл меток классов.",
+            "Получить полный реестр и исключить пересечения пациентов между train, validation и test.",
+            "Зафиксировать resize 224×224; все обучаемые параметры обработки оценивать только по train.",
+            "Загрузить разрешённые предобученные веса; на CPU заморозить экстрактор и обучать линейную голову.",
+            "Выполнить пилот на части train, измерить время; при необходимости сократить объём и число эпох.",
+            "Обучать в пределах бюджета, выбирать checkpoint и гиперпараметры только по validation.",
+            "Один раз оценить выбранную модель на test и сохранить метрики по классам."
+          ],
+          "reproducibility": [
+            "Версии Python, ML-библиотек, ОС и сведения об оборудовании.",
+            "Реестр с patient_id и версия исходных данных.",
+            "Конфигурация обработки, seed, лимит времени и число эпох.",
+            "Журнал обучения, checkpoint и результаты validation/test."
+          ],
+          "limitations": [
+            "Время полного обучения неизвестно до пилотного замера.",
+            "Веса могут требовать загрузки; пригодность признаков для гистологии требует измерений.",
+            "Небольшой учебный реестр не доказывает статистическую надёжность или клиническую применимость."
+          ]
+        },
+        "review": {
+          "decision": "accept",
+          "message": "Протокол согласован по представленным условиям и реестру. Начните с пилота.",
+          "changes": []
+        },
+        "audit": {
+          "version": "05cf19a80920",
+          "status": "disjoint",
+          "records": 8,
+          "patients": 8,
+          "counts": {
+            "train": 4,
+            "validation": 2,
+            "test": 2
+          },
+          "class_counts": {
+            "train": {
+              "benign": 2,
+              "tumor": 2
+            },
+            "validation": {
+              "benign": 1,
+              "tumor": 1
+            },
+            "test": {
+              "benign": 1,
+              "tumor": 1
+            }
+          },
+          "overlaps": [],
+          "missing": [],
+          "blockers": [],
+          "note": "Полнота и единый смысл ID заявлены пользователем; изображения и правильность меток не проверялись."
+        },
+        "memory": {
+          "brief": {
+            "research_question": "Построить воспроизводимый baseline классификации гистологических патчей на benign и tumor.",
+            "dataset": "HistoDemo — вымышленный учебный реестр",
+            "classes": [
+              "benign",
+              "tumor"
+            ],
+            "hardware": "cpu",
+            "time_budget_hours": 2,
+            "seed": 42
+          },
+          "turns": 2,
+          "has_manifest": true,
+          "has_plan": true,
+          "last_decision": "accept"
+        },
+        "mode": "demo",
+        "markdown": "# План эксперимента HistoPlan\n\n**Статус:** reviewed\n**Датасет:** HistoDemo — вымышленный учебный реестр\n**Оборудование:** cpu\n**Бюджет:** 2 ч; **seed:** 42\n\n## Цель\nПостроить воспроизводимый baseline классификации гистологических патчей на benign и tumor.\n\n## Baseline\n- **model:** resnet18_frozen\n- **rationale:** Начать с простого baseline; на CPU обучать линейную голову над замороженными признаками.\n\n## Разделение\n- **unit:** patient\n- **strategy:** use_existing_after_audit\n- **rationale:** Использовать существующие split только после аудита patient_id.\n\n## Метрики\n- **primary:** macro_f1\n- **secondary:** per_class_recall, confusion_matrix\n- **rationale:** Оценить каждый класс, не ограничиваясь общей accuracy.\n\n## Протокол\n- **seed:** 42\n- **max_epochs:** 5\n- **pilot_minutes:** 10\n- **augmentation_scope:** train_only\n- **preprocessing_fit:** train_only\n- **model_selection:** validation_only\n- **test_policy:** once_after_selection\n- **stop_at_budget:** True\n\n## Порядок работы\n1. Проверить лицензию, происхождение данных и смысл меток классов.\n2. Получить полный реестр и исключить пересечения пациентов между train, validation и test.\n3. Зафиксировать resize 224×224; все обучаемые параметры обработки оценивать только по train.\n4. Загрузить разрешённые предобученные веса; на CPU заморозить экстрактор и обучать линейную голову.\n5. Выполнить пилот на части train, измерить время; при необходимости сократить объём и число эпох.\n6. Обучать в пределах бюджета, выбирать checkpoint и гиперпараметры только по validation.\n7. Один раз оценить выбранную модель на test и сохранить метрики по классам.\n\n## Что сохранить\n1. Версии Python, ML-библиотек, ОС и сведения об оборудовании.\n2. Реестр с patient_id и версия исходных данных.\n3. Конфигурация обработки, seed, лимит времени и число эпох.\n4. Журнал обучения, checkpoint и результаты validation/test.\n\n## Ограничения\n1. Время полного обучения неизвестно до пилотного замера.\n2. Веса могут требовать загрузки; пригодность признаков для гистологии требует измерений.\n3. Небольшой учебный реестр не доказывает статистическую надёжность или клиническую применимость.\n\n## Рецензия\nПротокол согласован по представленным условиям и реестру. Начните с пилота.\n\n## Аудит данных\nСтатус: disjoint\n\nЭто предложенный протокол, а не результаты выполненного обучения.\n",
+        "usage": null,
+        "cache_hit": false,
+        "performance": {
+          "elapsed_seconds": 0.0,
+          "network_calls": 0
+        }
+      }
+    }
+  ]
+}

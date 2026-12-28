@@ -1,0 +1,66 @@
+{
+  "complete_splits": [
+    "train",
+    "validation",
+    "test"
+  ],
+  "global_patient_ids": true,
+  "records": [
+    {
+      "sample_id": "img_01",
+      "patient_id": "P01",
+      "split": "train",
+      "label": "benign",
+      "site": "lab_A"
+    },
+    {
+      "sample_id": "img_02",
+      "patient_id": "P02",
+      "split": "train",
+      "label": "benign",
+      "site": "lab_B"
+    },
+    {
+      "sample_id": "img_03",
+      "patient_id": "P03",
+      "split": "train",
+      "label": "tumor",
+      "site": "lab_A"
+    },
+    {
+      "sample_id": "img_04",
+      "patient_id": "P04",
+      "split": "train",
+      "label": "tumor",
+      "site": "lab_B"
+    },
+    {
+      "sample_id": "img_05",
+      "patient_id": "P05",
+      "split": "validation",
+      "label": "benign",
+      "site": "lab_A"
+    },
+    {
+      "sample_id": "img_06",
+      "patient_id": "P06",
+      "split": "validation",
+      "label": "tumor",
+      "site": "lab_B"
+    },
+    {
+      "sample_id": "img_07",
+      "patient_id": "P07",
+      "split": "test",
+      "label": "benign",
+      "site": "lab_A"
+    },
+    {
+      "sample_id": "img_08",
+      "patient_id": "P08",
+      "split": "test",
+      "label": "tumor",
+      "site": "lab_B"
+    }
+  ]
+}

@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#6437a3">
+<title>HistoPlan — план эксперимента</title>
+<style>
+:root {
+  --ink: #30273d;
+  --muted: #71677c;
+  --purple: #6437a3;
+  --purple-dark: #4a247e;
+  --lavender: #eee7f6;
+  --line: #e4dfea;
+  --paper: #f5f2f7;
+  --white: #fff;
+  --warning: #925b17;
+  --danger: #a53d50;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+button, a, summary, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #b59ad7; outline-offset: 3px; }
+button:disabled { cursor: default; opacity: .43; }
+input, select, textarea { width: 100%; min-width: 0; color: var(--ink); border: 1px solid #dcd4e5; border-radius: 7px; background: var(--white); padding: 10px 11px; outline: none; transition: border-color .15s, box-shadow .15s; }
+input:focus, select:focus, textarea:focus { border-color: #9c7bc8; box-shadow: 0 0 0 3px #eee7f8; }
+textarea { resize: vertical; }
+input[type="number"] { font-variant-numeric: tabular-nums; }
+label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; }
+h1, h2, h3, p { margin: 0; }
+svg { display: block; flex-shrink: 0; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.topbar { height: 74px; padding: 0 32px; border-bottom: 1px solid var(--line); background: var(--white); display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.brand { display: flex; align-items: center; gap: 11px; user-select: none; }
+.brand-mark { width: 34px; height: 34px; color: var(--purple); }
+.wordmark { font-size: 22px; font-weight: 650; letter-spacing: -.9px; }
+.wordmark em { font: italic 25px Georgia, serif; color: var(--purple); letter-spacing: -.8px; }
+.top-actions { display: flex; align-items: center; gap: 19px; }
+.connection { position: relative; font-size: 12px; }
+.connection summary { display: flex; align-items: center; gap: 7px; cursor: pointer; list-style: none; color: var(--muted); }
+.connection summary::-webkit-details-marker { display: none; }
+.connection summary::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #a29aa9; }
+.connection[data-mode="demo"] summary::before { background: #9a7fba; }
+.connection[data-mode="live"] summary::before { background: var(--purple); }
+.usage-badge { font-size: 10px; color: var(--purple); font-variant-numeric: tabular-nums; }
+.connection .connection-info { white-space: pre-line; position: absolute; right: 0; top: 27px; width: 280px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 35px #30273d12; background: white; z-index: 3; overflow-wrap: anywhere; }
+.text-button { border: 0; padding: 3px 0; background: none; color: var(--purple); font-size: 12px; font-weight: 600; }
+.text-button:hover { color: var(--purple-dark); text-decoration: underline; text-underline-offset: 3px; }
+.reset-button { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.shell { max-width: 1460px; margin: 0 auto; padding: 27px 32px 18px; }
+.page-heading { display: flex; align-items: baseline; gap: 16px; margin-bottom: 22px; }
+h1 { font-size: 25px; line-height: 1.25; letter-spacing: -.7px; font-weight: 650; }
+.workspace { display: grid; grid-template-columns: minmax(290px, 342px) minmax(0, 1fr); align-items: start; gap: 26px; }
+.brief-pane:has(#data-panel[open]) { position: static; }
+.brief-pane { position: sticky; top: 22px; min-width: 0; }
+.pane-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; }
+h2 { font-size: 14px; font-weight: 650; letter-spacing: -.1px; }
+.field { margin-bottom: 15px; }
+#question { min-height: 91px; line-height: 1.5; }
+.fields-row { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+.fields-row .field { margin-bottom: 0; }
+.field-help { font-size: 11px; font-weight: 400; color: var(--muted); }
+.disclosure { border-top: 1px solid var(--line); margin-top: 19px; padding-top: 14px; }
+.disclosure summary { cursor: pointer; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; gap: 8px; list-style: none; }
+.disclosure summary::-webkit-details-marker { display: none; }
+.disclosure summary::after { content: "+"; font: 19px/1 Georgia, serif; color: #8d7c9f; }
+.disclosure[open] > summary::after { content: "−"; }
+.disclosure-body { padding-top: 13px; }
+.seed-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.seed-row label { margin: 0; font-weight: 400; }
+.seed-row input { width: 108px; padding: 7px 9px; font-size: 12px; }
+.summary-label { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex-wrap: wrap; }
+#data-summary { font-size: 11px; font-weight: 400; color: var(--muted); }
+.upload { display: flex; position: relative; align-items: center; gap: 9px; padding: 12px; border: 1px dashed #c9b8db; border-radius: 7px; color: var(--purple); cursor: pointer; font-size: 12px; background: #f0eaf7; margin-bottom: 11px; }
+.upload:focus-within { outline: 3px solid #b59ad7; outline-offset: 2px; }
+.upload strong { display: block; font-size: 12px; font-weight: 600; }
+.upload span { display: block; font-size: 11px; color: var(--muted); }
+.data-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 11px 0; }
+.data-toolbar select { width: 100px; padding: 5px 8px; font-size: 11px; }
+.manifest-editor summary { color: var(--muted); font-size: 11px; cursor: pointer; margin: 11px 0; }
+.manifest { min-height: 210px; font: 11px/1.6 ui-monospace, Menlo, monospace; background: #fcfaff; tab-size: 2; }
+.hint { color: var(--muted); font-size: 11px; line-height: 1.6; }
+.check { display: flex; align-items: flex-start; gap: 7px; font-size: 11px; font-weight: 400; }
+.check input { width: 13px; height: 13px; margin: 3px 0 0; accent-color: var(--purple); flex-shrink: 0; }
+.example-next { margin-top: 15px; display: flex; align-items: center; gap: 8px; }
+.example-next button { background: #e9dff4; color: var(--purple-dark); border: 0; border-radius: 6px; padding: 7px 10px; font-size: 11px; font-weight: 600; }
+.example-next span { color: var(--muted); font-size: 11px; }
+.sheet { border: 1px solid var(--line); border-radius: 10px; background: var(--white); min-width: 0; overflow: hidden; }
+.composer { padding: 20px 24px 17px; border-bottom: 1px solid var(--line); }
+.composer > label { font-size: 12px; }
+#query { min-height: 67px; padding: 0; border: 0; border-radius: 0; background: transparent; line-height: 1.6; box-shadow: none; resize: vertical; }
+#query:focus { box-shadow: none; }
+#query:focus-visible { outline: 1px solid #d8c8ed; outline-offset: 5px; }
+.composer-bottom { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-top: 6px; }
+.memory { color: var(--muted); display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; font-variant-numeric: tabular-nums; }
+.primary { min-height: 40px; display: flex; align-items: center; justify-content: center; gap: 12px; border: 1px solid var(--purple); border-radius: 7px; background: var(--purple); color: white; padding: 10px 14px; font-size: 12px; font-weight: 600; flex-shrink: 0; transition: background .15s, transform .15s; }
+.primary:hover:not(:disabled) { background: var(--purple-dark); border-color: var(--purple-dark); }
+.primary:active:not(:disabled) { transform: translateY(1px); }
+.primary kbd { font-size: 10px; line-height: 1.2; font-family: inherit; color: #d3bfe9; }
+.sheet-toolbar { padding: 0 24px; min-height: 52px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tabs { display: flex; align-self: stretch; gap: 24px; }
+.tab { background: none; border: 0; border-bottom: 2px solid transparent; padding: 15px 0 13px; color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+.tab[aria-selected="true"] { color: var(--purple); border-bottom-color: var(--purple); font-weight: 600; }
+.count { color: #998ca7; font-size: 10px; font-variant-numeric: tabular-nums; }
+.export { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; font-size: 11px; border: 0; color: var(--purple); background: none; padding: 6px 0; }
+.export:hover:not(:disabled) { color: var(--purple-dark); }
+.view { padding: 24px; }
+.empty { display: flex; flex-direction: column; justify-content: center; align-items: center; min-height: 330px; text-align: center; color: var(--muted); padding: 32px 14px; }
+.empty h3 { font-size: 15px; color: #62526f; font-weight: 500; margin: 20px 0 6px; }
+.empty p { font-size: 12px; max-width: 290px; line-height: 1.7; }
+.patch-grid { display: grid; grid-template-columns: repeat(4, 17px); gap: 4px; transform: rotate(-7deg); }
+.patch-grid i { width: 17px; height: 17px; background: #e7dcef; border-radius: 3px; }
+.patch-grid i:nth-child(3n) { background: #c9b1df; border-radius: 8px 3px 6px 3px; }
+.patch-grid i:nth-child(4n+1) { background: #ac87ca; }
+.patch-grid i:nth-child(5) { background: var(--purple); border-radius: 4px 9px 5px 9px; }
+.patch-grid i:nth-child(12) { transform: translate(3px, 4px); background: #8958b4; }
+.waiting { min-height: 330px; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 16px; color: var(--muted); font-size: 12px; }
+.spinner { height: 24px; width: 24px; border: 2px solid #e8def2; border-top-color: var(--purple); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.error { margin: 16px 24px 0; border-left: 2px solid var(--danger); padding: 9px 12px; color: var(--danger); background: #fff5f7; border-radius: 0 5px 5px 0; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.result-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+.status { font-size: 17px; line-height: 1.3; letter-spacing: -.3px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--purple); flex-shrink: 0; }
+.status[data-state="needs_data"]::before { background: #bc853c; }
+.status[data-state="needs_revision"]::before { background: var(--danger); }
+.reviewer-label { font-size: 10px; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.reviewer-label i { font: normal 10px/20px Georgia, serif; text-align: center; width: 20px; height: 20px; border: 1px solid #cbb6df; border-radius: 50%; color: var(--purple); }
+.fact-grid { display: grid; grid-template-columns: 1.05fr .8fr 1fr; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+.fact { padding: 13px 15px 13px 0; min-width: 0; }
+.fact + .fact { border-left: 1px solid var(--line); padding-left: 16px; }
+.fact span { display: block; color: var(--muted); font-size: 10px; margin-bottom: 4px; }
+.fact strong { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+.fact small { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+.review { margin-bottom: 23px; font-size: 13px; line-height: 1.7; }
+.review ul { margin: 7px 0 0; padding-left: 17px; }
+.review li + li { margin-top: 4px; }
+.plan-goal { margin-bottom: 22px; max-width: 82ch; font-size: 13px; line-height: 1.8; }
+.plan-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-bottom: 25px; }
+.plan-section h3 { margin-bottom: 12px; font-size: 12px; font-weight: 650; color: var(--purple-dark); }
+.parameter-list { margin: 0; display: grid; grid-template-columns: minmax(80px, 1fr) minmax(65px, 1fr); gap: 9px 16px; font-size: 12px; }
+.parameter-list dt { color: var(--muted); }
+.parameter-list dd { margin: 0; overflow-wrap: anywhere; }
+.split-line { margin-bottom: 25px; padding: 13px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12px; }
+.split-line strong { font-weight: 600; }
+.split-line span { color: var(--muted); text-align: right; }
+.steps-title { font-size: 12px; font-weight: 650; margin-bottom: 15px; color: var(--purple-dark); }
+.steps { padding: 0; margin: 0 0 25px; list-style: none; counter-reset: step; max-width: 88ch; font-size: 13px; }
+.steps li { counter-increment: step; padding: 0 0 15px 32px; position: relative; font-size: 13px; line-height: 1.8; }
+.steps li::before { content: counter(step, decimal-leading-zero); font-size: 10px; color: #a18ab7; position: absolute; left: 0; top: 3px; font-variant-numeric: tabular-nums; }
+.plan-details { border-top: 1px solid var(--line); padding: 13px 0; }
+.plan-details > summary { cursor: pointer; font-size: 11px; font-weight: 500; color: var(--muted); }
+.plan-details ul { padding-left: 17px; margin: 12px 0 0; font-size: 12px; line-height: 1.8; }
+.plan-details li + li { margin-top: 6px; }
+.chat { min-height: 330px; display: flex; flex-direction: column; align-items: flex-start; gap: 17px; }
+.chat-placeholder, .journal-placeholder { width: 100%; color: var(--muted); font-size: 12px; padding: 15px 0; }
+.bubble { max-width: 92%; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 1.8; padding: 0 0 0 12px; border-left: 2px solid #b394ce; }
+.bubble b { font-size: 10px; font-weight: 600; color: var(--purple); display: block; margin-bottom: 4px; }
+.bubble.user { align-self: flex-end; background: #f3eef8; border: 0; border-radius: 8px 8px 0 8px; padding: 10px 13px; }
+.bubble.user b { color: var(--muted); }
+.journal-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
+.journal-heading p { font-size: 11px; color: var(--muted); }
+.events { border-left: 1px solid #e4d8ee; margin-left: 4px; }
+.event { position: relative; padding: 0 0 17px 18px; }
+.event::before { content: ""; position: absolute; left: -3px; top: 7px; width: 5px; height: 5px; background: #b79ace; border-radius: 50%; }
+.event summary { list-style: none; cursor: pointer; }
+.event summary::-webkit-details-marker { display: none; }
+.event-route { font-size: 10px; color: #9b8ba8; margin-bottom: 3px; }
+.event-title { font-size: 11px; font-weight: 600; }
+.event-message { color: var(--muted); font-size: 11px; margin-top: 3px; line-height: 1.65; overflow-wrap: anywhere; }
+.event pre, .raw-log pre { background: #f7f3fa; border-radius: 5px; padding: 11px; margin: 9px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 10px/1.7 ui-monospace, Menlo, monospace; max-height: 340px; overflow: auto; }
+.raw-log { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.raw-log summary { font-size: 11px; color: var(--muted); cursor: pointer; }
+@media (min-width: 1500px) { .workspace { grid-template-columns: 352px minmax(0, 1fr); gap: 32px; } }
+@media (max-height: 800px) { .brief-pane { position: static; } }
+@media (max-width: 1000px) { .topbar { padding: 0 22px; } .shell { padding: 24px 22px 18px; } .workspace { grid-template-columns: minmax(270px, 310px) minmax(0, 1fr); gap: 20px; } .sheet-toolbar, .composer { padding-left: 18px; padding-right: 18px; } .view { padding: 20px 18px; } .tabs { gap: 18px; } .plan-columns { gap: 18px; } .parameter-list { grid-template-columns: 1fr; gap: 3px; } .parameter-list dd { margin-bottom: 7px; } .primary kbd { display: none; } }
+@media (max-width: 780px) { .workspace { grid-template-columns: 1fr; gap: 25px; } .brief-pane { position: static; } .topbar { height: 64px; padding: 0 18px; } .shell { padding: 22px 18px 16px; } .page-heading { flex-wrap: wrap; gap: 5px 14px; margin-bottom: 22px; } h1 { font-size: 23px; } .top-actions { gap: 12px; } .reset-button span { display: none; } .fact strong { font-size: 13px; } .plan-columns { gap: 25px; } .parameter-list { grid-template-columns: minmax(70px, 1fr) minmax(55px, 1fr); gap: 8px 12px; } .parameter-list dd { margin-bottom: 0; } .empty { min-height: 260px; } }
+@media (max-width: 430px) { .shell { padding: 19px 12px 14px; } .topbar { padding: 0 14px; gap: 8px; } .wordmark { font-size: 20px; } .connection { font-size: 10px; } .brand-mark { width: 29px; height: 29px; } .tabs { gap: 17px; } .sheet-toolbar { padding: 0 15px; gap: 6px; } .composer, .view { padding: 17px 15px; } .tab { font-size: 11px; } .plan-columns { grid-template-columns: 1fr; gap: 22px; } .fact strong { font-size: 12px; } .fact + .fact { padding-left: 10px; } .fact { padding-right: 9px; } .reviewer-label { display: none; } .composer-bottom { align-items: flex-end; gap: 10px; } .memory { font-size: 10px; max-width: 145px; } .primary { padding: 9px 11px; font-size: 11px; } .export { font-size: 10px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="8" fill="currentColor"/><path d="M9 10h7v7H9zm11 0h7v7h-7zM9 21h7v7H9z" fill="#d5bde9"/><path d="M21 21h7v7h-7z" fill="#fff" transform="rotate(-10 24.5 24.5)"/></svg>
+    <div class="wordmark">Histo<em>Plan</em></div>
+  </div>
+  <div class="top-actions">
+    <details class="connection" id="connection">
+      <summary><span id="mode" role="status">Подключение…</span><small id="usage-count" class="usage-badge" hidden></small></summary>
+      <p class="connection-info" id="model-info">Запустите локальный сервер.</p>
+    </details>
+    <button class="text-button reset-button" id="reset" type="button" title="Очистить условия и память" aria-label="Новый сеанс">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 5a5 5 0 1 1-.4 5M3 1.8V5h3.2" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Новый сеанс</span>
+    </button>
+  </div>
+</header>
+<main class="shell">
+  <div class="page-heading"><h1>План эксперимента</h1></div>
+  <div class="workspace">
+    <aside class="brief-pane" aria-labelledby="brief-heading">
+      <div class="pane-heading"><h2 id="brief-heading">Условия</h2><button class="text-button" type="button" id="sample1" title="Загрузить учебный пример и начать новый сеанс">Пример</button></div>
+      <div class="field"><label for="question">Что исследуем</label><textarea id="question" maxlength="2000" placeholder="Задача классификации и цель эксперимента"></textarea></div>
+      <div class="field"><label for="dataset">Датасет</label><input id="dataset" type="text" maxlength="2000" placeholder="Название или описание"></div>
+      <div class="field"><label for="classes">Классы <span class="field-help">/ через запятую</span></label><input id="classes" type="text" placeholder="benign, tumor"></div>
+      <div class="fields-row">
+        <div class="field"><label for="hardware">Ресурсы</label><select id="hardware"><option value="unknown">Не указаны</option><option value="cpu">CPU</option><option value="gpu">GPU</option></select></div>
+        <div class="field"><label for="budget">Время, ч</label><input id="budget" type="number" min=".01" max="1000" step=".1" placeholder="2"></div>
+      </div>
+      <details class="disclosure"><summary>Параметры</summary><div class="disclosure-body seed-row"><label for="seed">Seed</label><input id="seed" type="number" min="0" max="4294967295" step="1" value="42"></div></details>
+      <details class="disclosure" id="data-panel">
+        <summary><span class="summary-label">Реестр изображений <span id="data-summary">Не загружен</span></span></summary>
+        <div class="disclosure-body">
+          <label class="upload" for="file">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4m0 0L8 8m4-4 4 4M5 15v5h14v-5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span><strong>Выбрать файл</strong><span>JSON или CSV · до 1,5 МБ</span></span>
+            <input id="file" class="visually-hidden" type="file" accept=".json,.csv">
+          </label>
+          <p class="hint">Поля: sample_id, patient_id, split, label.</p>
+          <div class="data-toolbar"><label class="visually-hidden" for="format">Формат реестра</label><select id="format"><option value="json">JSON</option><option value="csv">CSV</option></select><button class="text-button" id="clearfile" type="button">Убрать реестр</button></div>
+          <div id="csvopts" hidden>
+            <label class="check"><input id="complete" type="checkbox">Все три списка полны</label>
+            <label class="check"><input id="globalids" type="checkbox">patient_id един для всех источников</label>
+          </div>
+          <details class="manifest-editor"><summary>Посмотреть или изменить данные</summary><label for="manifest" class="visually-hidden">Содержимое реестра</label><textarea id="manifest" class="manifest" spellcheck="false"></textarea></details>
+        </div>
+      </details>
+      <div class="example-next" id="example-next" hidden><button type="button" id="sample2">Добавить test</button><span>Продолжение примера</span></div>
+    </aside>
+    <section class="sheet" aria-label="План и рецензия">
+      <div class="composer">
+        <label for="query">Запрос</label>
+        <textarea id="query" maxlength="4000" placeholder="Составь план или уточни задачу"></textarea>
+        <div class="composer-bottom">
+          <div class="memory" title="Память сеанса"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m2 5 6-3 6 3-6 3-6-3Zm0 3 6 3 6-3M2 11l6 3 6-3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="memory">Новый сеанс</span></div>
+          <button class="primary" id="send" type="button"><span id="send-label">Подготовить план</span><kbd aria-hidden="true">⌘ ↵</kbd></button>
+        </div>
+      </div>
+      <div class="sheet-toolbar">
+        <div class="tabs" role="tablist" aria-label="Результаты">
+          <button id="tab-plan" class="tab" type="button" role="tab" aria-selected="true" aria-controls="view-plan" tabindex="0" data-view="plan">План</button>
+          <button id="tab-chat" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-chat" tabindex="-1" data-view="chat">Диалог <span class="count" id="chat-count"></span></button>
+          <button id="tab-journal" class="tab" type="button" role="tab" aria-selected="false" aria-controls="view-journal" tabindex="-1" data-view="journal">Журнал <span class="count" id="event-count"></span></button>
+        </div>
+        <button class="export" id="downloadplan" type="button" disabled><svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v8m0 0L5 7m3 3 3-3M3 11v3h10v-3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>План .md</button>
+      </div>
+      <div id="error" class="error" role="alert" hidden></div>
+      <div class="view" id="view-plan" role="tabpanel" aria-labelledby="tab-plan">
+        <div class="empty" id="empty">
+          <div class="patch-grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <h3 id="empty-title">Здесь будет протокол</h3><p id="empty-message">Заполните условия и нажмите «Подготовить план».</p>
+        </div>
+        <div class="waiting" id="waiting" role="status" hidden><span class="spinner" aria-hidden="true"></span><p>Планировщик и рецензент работают…</p></div>
+        <article id="result" hidden>
+          <div class="result-heading"><h3 id="status" class="status"></h3><span class="reviewer-label"><i>Р</i>Рецензент</span></div>
+          <div id="tags" class="fact-grid"></div>
+          <div id="review" class="review"></div>
+          <div id="plan"></div>
+        </article>
+      </div>
+      <div class="view" id="view-chat" role="tabpanel" aria-labelledby="tab-chat" hidden><div id="chat" class="chat"><p class="chat-placeholder">Сообщения появятся после первого запроса.</p></div></div>
+      <div class="view" id="view-journal" role="tabpanel" aria-labelledby="tab-journal" hidden>
+        <div class="journal-heading"><p>Агенты, инструменты и память</p><button class="export" id="downloadlog" type="button">Журнал .json ↓</button></div>
+        <div class="events" id="events"><p class="journal-placeholder">Пока нет событий.</p></div>
+        <details class="raw-log"><summary>Исходный JSON</summary><pre id="trace">[]</pre></details>
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+let busy = false, lastBrief = {}, lastManifest = null, lastFormat = "json", lastChecks = "", currentMarkdown = "", chatMessages = 0, currentMemory = {};
+let waitTimer = null, waitStarted = 0, waitBudget = 45, configuredModel = "";
+const modelNames = {resnet18_frozen:"ResNet-18", mobilenet_v3_small:"MobileNet V3", tiny_cnn:"Небольшая CNN"};
+const metricNames = {macro_f1:"Macro F1", balanced_accuracy:"Balanced accuracy", per_class_recall:"Recall по классам", confusion_matrix:"Матрица ошибок", accuracy:"Accuracy"};
+const statuses = {reviewed:"План согласован", needs_data:"Не хватает данных", needs_revision:"Нужна доработка", need_brief:"Нужны условия"};
+const roleNames = {planner:"Планировщик", reviewer:"Рецензент", user:"Вы", tool:"Инструмент", llm:"LLM", orchestrator:"Приложение"};
+
+async function api(url, body) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 55000);
+  try {
+    const r = await fetch(url, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body), signal:controller.signal} : {signal:controller.signal});
+    const v = await r.json();
+    if (!r.ok) { const error = Error(v.error || "Ошибка приложения"); error.payload = v; throw error; }
+    return v;
+  } catch (error) {
+    if (error.name === "AbortError") throw Error("Ожидание остановлено. Запрос мог быть отправлен; автоматического повтора нет.");
+    throw error;
+  } finally { clearTimeout(timer); }
+}
+function showUsage(usage) {
+  if (!usage || usage.unavailable) return;
+  $("usage-count").hidden = false;
+  $("usage-count").textContent = usage.used + "/" + usage.limit;
+  $("usage-count").title = "Запросы этого приложения за сегодня (UTC). Другие программы не учтены.";
+  waitBudget = usage.request_timeout_seconds || 45;
+  $("model-info").textContent = configuredModel + "\nРецензент: " + (usage.review_mode === "llm" ? "LLM" : "программные правила") +
+    "\nСегодня: " + usage.used + "/" + usage.limit + " попыток приложения (UTC). Другие программы не учтены." +
+    "\nОжидание: до " + waitBudget + " с. Автоповторов нет.";
+}
+function showError(message) { $("error").textContent = message; $("error").hidden = !message; }
+function setView(name) {
+  for (const button of document.querySelectorAll("[data-view]")) {
+    const active = button.dataset.view === name;
+    button.setAttribute("aria-selected", String(active));
+    button.tabIndex = active ? 0 : -1;
+    $("view-" + button.dataset.view).hidden = !active;
+  }
+}
+for (const button of document.querySelectorAll("[data-view]")) {
+  button.onclick = () => setView(button.dataset.view);
+  button.onkeydown = event => {
+    const tabs = [...document.querySelectorAll("[data-view]")], at = tabs.indexOf(button);
+    let target;
+    if (event.key === "ArrowRight") target = tabs[(at + 1) % tabs.length];
+    if (event.key === "ArrowLeft") target = tabs[(at + tabs.length - 1) % tabs.length];
+    if (event.key === "Home") target = tabs[0];
+    if (event.key === "End") target = tabs[tabs.length - 1];
+    if (target) { event.preventDefault(); setView(target.dataset.view); target.focus(); }
+  };
+}
+function brief() {
+  return {research_question:$("question").value.trim(), dataset:$("dataset").value.trim(),
+    classes:$("classes").value.split(",").map(x => x.trim()).filter(Boolean), hardware:$("hardware").value,
+    time_budget_hours:$("budget").value ? Number($("budget").value) : null, seed:$("seed").value ? Number($("seed").value) : 42};
+}
+function fill(b) {
+  if ("research_question" in b) $("question").value = b.research_question;
+  if ("dataset" in b) $("dataset").value = b.dataset;
+  if ("classes" in b) $("classes").value = b.classes.join(", ");
+  if ("hardware" in b) $("hardware").value = b.hardware;
+  if ("time_budget_hours" in b) $("budget").value = b.time_budget_hours ?? "";
+  if ("seed" in b) $("seed").value = b.seed;
+}
+function showMemory(m) {
+  currentMemory = m;
+  const b = m.brief || {};
+  $("memory").textContent = m.turns ? [(b.hardware || "?").toUpperCase(), (b.time_budget_hours ?? "?") + " ч", "seed " + (b.seed ?? 42)].join(" · ") : "Новый сеанс";
+  $("memory").setAttribute("aria-label", "Память сеанса: " + $("memory").textContent);
+  $("memory").title = "Обращений: " + (m.turns || 0);
+  updateExample();
+}
+function updateExample() {
+  $("example-next").hidden = !(currentMemory.turns && $("dataset").value.startsWith("HistoDemo"));
+}
+function updateDataSummary() {
+  const text = $("manifest").value.trim();
+  let label = "Не загружен";
+  if (text) {
+    label = $("format").value.toUpperCase();
+    if ($("format").value === "json") {
+      try {
+        const data = JSON.parse(text), n = Array.isArray(data.records) ? data.records.length : null;
+        label = n === null ? "Проверьте JSON" : n + " изображений";
+      } catch { label = "Проверьте JSON"; }
+    }
+  }
+  $("data-summary").textContent = label;
+  $("clearfile").disabled = !text || busy;
+}
+function bubble(title, text, cls = "") {
+  $("chat").querySelector(".chat-placeholder")?.remove();
+  const d = document.createElement("div"), h = document.createElement("b");
+  d.className = "bubble " + cls; h.textContent = title;
+  d.append(h, document.createTextNode(text)); $("chat").append(d);
+  chatMessages += 1; $("chat-count").textContent = chatMessages;
+}
+function addList(parent, items, ordered = false, className = "") {
+  const values = Array.isArray(items) ? items : [];
+  if (!values.length) return;
+  const el = document.createElement(ordered ? "ol" : "ul");
+  if (className) el.className = className;
+  for (const x of values) { const li = document.createElement("li"); li.textContent = String(x); el.append(li); }
+  parent.append(el);
+}
+function fact(label, value, note = "") {
+  const d = document.createElement("div"), caption = document.createElement("span"), strong = document.createElement("strong");
+  d.className = "fact"; caption.textContent = label; strong.textContent = value;
+  d.append(caption, strong);
+  if (note) { const small = document.createElement("small"); small.textContent = note; d.append(small); }
+  $("tags").append(d);
+}
+function parameters(parent, title, values) {
+  const section = document.createElement("section"), heading = document.createElement("h3"), dl = document.createElement("dl");
+  section.className = "plan-section"; heading.textContent = title; dl.className = "parameter-list";
+  for (const [label, value] of values) {
+    if (value === undefined || value === null || value === "") continue;
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = label; dd.textContent = String(value); dl.append(dt, dd);
+  }
+  section.append(heading, dl); parent.append(section);
+}
+function planDetails(title, values) {
+  const list = (Array.isArray(values) ? values : []).filter(Boolean);
+  if (!list.length) return;
+  const d = document.createElement("details"), summary = document.createElement("summary");
+  d.className = "plan-details"; summary.textContent = title; d.append(summary); addList(d, list); $("plan").append(d);
+}
+function showPlan(v) {
+  const hasPlan = !!v.plan;
+  $("result").hidden = !hasPlan; $("empty").hidden = hasPlan || busy;
+  $("downloadplan").disabled = !hasPlan || busy; currentMarkdown = v.markdown || "";
+  if (!hasPlan) {
+    $("empty-title").textContent = v.status === "need_brief" ? "Нужны условия" : "Здесь будет протокол";
+    $("empty-message").textContent = v.text || "Заполните условия и нажмите «Подготовить план».";
+    return;
+  }
+  const p = v.plan, protocol = p.protocol || {}, metrics = p.metrics || {}, split = p.split || {}, base = p.baseline || {};
+  $("status").textContent = statuses[v.status] || v.status; $("status").dataset.state = v.status;
+  $("tags").replaceChildren();
+  fact("Baseline", modelNames[base.model] || base.model || "Не задан", base.model === "resnet18_frozen" ? "замороженные признаки" : "");
+  fact("Основная метрика", metricNames[metrics.primary] || metrics.primary || "Не задана");
+  fact("Разделение", {patient:"По пациентам", image:"По изображениям"}[split.unit] || split.unit || "Не задано");
+  $("review").replaceChildren();
+  if (v.review?.message) { const text = document.createElement("p"); text.textContent = v.review.message; $("review").append(text); }
+  addList($("review"), v.review?.changes);
+  $("plan").replaceChildren();
+  if (p.objective) { const goal = document.createElement("p"); goal.className = "plan-goal"; goal.textContent = p.objective; $("plan").append(goal); }
+  const columns = document.createElement("div"); columns.className = "plan-columns";
+  parameters(columns, "Обучение", [["Пилот", protocol.pilot_minutes === undefined ? null : protocol.pilot_minutes + " мин"],
+    ["Лимит эпох", protocol.max_epochs], ["Seed", protocol.seed],
+    ["Лимит времени", protocol.stop_at_budget === true ? (v.memory?.brief?.time_budget_hours ?? "?") + " ч" : "Не задан"]]);
+  const secondary = Array.isArray(metrics.secondary) ? metrics.secondary.map(x => metricNames[x] || x).join(", ") : "";
+  parameters(columns, "Оценка", [["Дополнительно", secondary],
+    ["Выбор модели", protocol.model_selection === "validation_only" ? "Только validation" : protocol.model_selection],
+    ["Test", protocol.test_policy === "once_after_selection" ? "Один раз после выбора" : protocol.test_policy],
+    ["Обработка и аугментации", protocol.preprocessing_fit === "train_only" && protocol.augmentation_scope === "train_only" ? "Только train" : "Проверьте протокол"]]);
+  $("plan").append(columns);
+  const strategy = document.createElement("div"), strategyLabel = document.createElement("strong"), strategyText = document.createElement("span");
+  strategy.className = "split-line"; strategyLabel.textContent = "Данные";
+  strategyText.textContent = {use_existing_after_audit:"Использовать split после проверки", group_stratified_resplit:"Пересобрать split по пациентам"}[split.strategy] || split.strategy || "Стратегия не задана";
+  strategy.append(strategyLabel, strategyText); $("plan").append(strategy);
+  if (Array.isArray(p.steps) && p.steps.length) { const title = document.createElement("h3"); title.className = "steps-title"; title.textContent = "Порядок работы"; $("plan").append(title); addList($("plan"), p.steps, true, "steps"); }
+  planDetails("Почему такой план", [base.rationale, split.rationale, metrics.rationale]);
+  planDetails("Что сохранить для повторного запуска", p.reproducibility);
+  planDetails("Ограничения", p.limitations);
+}
+function renderEvents(events) {
+  const data = Array.isArray(events) ? events : [];
+  $("trace").textContent = JSON.stringify(data, null, 2);
+  $("event-count").textContent = data.length || ""; $("events").replaceChildren();
+  const titles = {cache_hit:"Результат из памяти · без вызова LLM", model_error:"Ошибка модели", request:"Запрос", inspect_manifest:"Проверка реестра", manifest_audit:"Результат проверки данных", proposal:"План", check_plan:"Проверка протокола", plan_check:"Результат проверки протокола", review:"Рецензия", model_response:"Ответ модели", result:"Результат", question:"Уточнение", guard:"Обязательная проверка"};
+  for (const e of data) {
+    const d = document.createElement("details"), summary = document.createElement("summary"), route = document.createElement("p"), title = document.createElement("p"), message = document.createElement("p"), payload = e.payload || {};
+    d.className = "event"; route.className = "event-route"; title.className = "event-title"; message.className = "event-message";
+    route.textContent = "Обращение " + e.turn + " · " + (roleNames[e.from] || e.from) + " → " + (roleNames[e.to] || e.to);
+    title.textContent = titles[e.kind] || e.kind;
+    if (e.kind === "proposal") title.textContent += payload.revision ? " · доработка" : " · черновик";
+    let detail = payload.text || payload.message || "";
+    if (e.kind === "plan_check") detail = payload.issues?.length ? payload.issues.join(" ") : "Замечаний нет";
+    if (e.kind === "manifest_audit") detail = payload.records + " изображений · " + payload.patients + " пациентов" + (payload.blockers?.length ? ". " + payload.blockers.join(" ") : ". Пересечений нет");
+    if (e.kind === "proposal") detail = [payload.plan?.baseline?.model, payload.plan?.metrics?.primary, payload.plan?.split?.unit].filter(Boolean).join(" · ");
+    if (e.kind === "model_response") detail = payload.returned_model || payload.requested_model || "";
+    if (e.kind === "guard") detail = payload.raw_decision + " → " + payload.effective_decision;
+    message.textContent = detail; summary.append(route, title); if (detail) summary.append(message);
+    const pre = document.createElement("pre"); pre.textContent = JSON.stringify(payload, null, 2); d.append(summary, pre); $("events").append(d);
+  }
+  if (!data.length) { const text = document.createElement("p"); text.className = "journal-placeholder"; text.textContent = "Пока нет событий."; $("events").append(text); }
+}
+function setBusy(value) {
+  busy = value; $("waiting").hidden = !value; $("send-label").textContent = value ? "Проверяем…" : "Подготовить план";
+  clearInterval(waitTimer); waitTimer = null;
+  if (value) {
+    waitStarted = Date.now();
+    const tick = () => { const remaining = Math.max(0, Math.ceil(waitBudget - (Date.now() - waitStarted) / 1000)); $("waiting").querySelector("p").textContent = remaining ? "Готовим план · осталось до " + remaining + " с" : "Завершаем ожидание…"; };
+    tick(); waitTimer = setInterval(tick, 1000);
+  }
+  $("send").disabled = value; $("reset").disabled = value; $("sample1").disabled = value; $("sample2").disabled = value;
+  $("downloadlog").disabled = value; $("file").disabled = value;
+  $("view-plan").setAttribute("aria-busy", String(value)); updateDataSummary();
+}
+async function reset() {
+  await api("/api/reset", {}); lastBrief = {}; lastManifest = null; lastChecks = ""; lastFormat = "json"; currentMarkdown = ""; chatMessages = 0;
+  $("chat").replaceChildren(); const text = document.createElement("p"); text.className = "chat-placeholder"; text.textContent = "Сообщения появятся после первого запроса."; $("chat").append(text);
+  $("chat-count").textContent = ""; renderEvents([]); showPlan({plan:null}); showError(""); showMemory({});
+  fill({research_question:"", dataset:"", classes:[], hardware:"unknown", time_budget_hours:null, seed:42});
+  $("manifest").value = ""; $("file").value = ""; $("query").value = ""; $("format").value = "json";
+  $("complete").checked = false; $("globalids").checked = false; $("csvopts").hidden = true; updateDataSummary(); setView("plan");
+}
+async function sample(which) {
+  if (busy) return;
+  if (which === "initial") await reset();
+  const p = await api("/api/sample/" + which);
+  fill(p.brief); $("manifest").value = JSON.stringify(p.manifest, null, 2); $("format").value = "json";
+  $("csvopts").hidden = true; $("query").value = p.request; updateDataSummary(); updateExample();
+}
+async function send() {
+  if (busy) return;
+  showError(""); setView("plan"); setBusy(true); showPlan({plan:null});
+  try {
+    const b = brief(), update = {};
+    for (const key of Object.keys(b)) if (JSON.stringify(b[key]) !== JSON.stringify(lastBrief[key])) update[key] = b[key];
+    const checks = JSON.stringify([$("complete").checked, $("globalids").checked]);
+    const payload = {request:$("query").value, brief_update:update, kind:$("format").value, complete:$("complete").checked, global_ids:$("globalids").checked};
+    if ($("manifest").value !== lastManifest || $("format").value !== lastFormat || checks !== lastChecks) payload.manifest_text = $("manifest").value;
+    const v = await api("/api/turn", payload);
+    lastBrief = b; lastManifest = $("manifest").value; lastFormat = $("format").value; lastChecks = checks;
+    bubble("Вы", payload.request, "user");
+    const response = v.review ? [v.review.message, ...(v.review.changes || [])].filter(Boolean).join("\n") : v.text;
+    bubble(v.review ? "Рецензент" : "Планировщик", response);
+    showMemory(v.memory); showUsage(v.usage); setBusy(false); showPlan(v); renderEvents(v.events);
+    if (v.cache_hit && v.plan) $("status").textContent += " · из памяти";
+  } catch (e) {
+    setBusy(false); showPlan({plan:null}); showError(e.message);
+    if (e.payload) { showUsage(e.payload.usage); if (e.payload.events) renderEvents(e.payload.events); }
+  }
+}
+$("send").onclick = send;
+$("reset").onclick = () => { if (!busy) reset().catch(e => showError(e.message)); };
+$("sample1").onclick = () => sample("initial").catch(e => showError(e.message));
+$("sample2").onclick = () => sample("continued").catch(e => showError(e.message));
+$("dataset").addEventListener("input", updateExample);
+$("manifest").addEventListener("input", updateDataSummary);
+$("format").onchange = () => { $("csvopts").hidden = $("format").value !== "csv"; updateDataSummary(); };
+$("clearfile").onclick = () => { if (!busy) { $("manifest").value = ""; $("file").value = ""; $("complete").checked = false; $("globalids").checked = false; updateDataSummary(); } };
+document.addEventListener("keydown", event => {
+  if ((event.metaKey || event.ctrlKey) && event.key === "Enter") { event.preventDefault(); send(); }
+});
+function download(text, name, type) {
+  const url = URL.createObjectURL(new Blob([text], {type})), a = document.createElement("a");
+  a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
+}
+$("downloadplan").onclick = () => download(currentMarkdown, "histoplan-plan.md", "text/markdown");
+$("downloadlog").onclick = async () => {
+  try { download(JSON.stringify(await api("/api/log"), null, 2), "histoplan-session.json", "application/json"); }
+  catch (e) { showError(e.message); }
+};
+$("file").onchange = async event => {
+  if (busy) return;
+  try {
+    const f = event.target.files[0]; if (!f) return;
+    if (f.size > 1500000) throw Error("Файл превышает 1,5 МБ");
+    let text = await f.text(); const format = f.name.toLowerCase().endsWith(".csv") ? "csv" : "json";
+    if (format === "json") {
+      const p = JSON.parse(text);
+      if (p.manifest) { fill(p.brief || {}); if (p.request) $("query").value = p.request; text = JSON.stringify(p.manifest, null, 2); }
+    }
+    $("format").value = format; $("manifest").value = text; $("csvopts").hidden = format !== "csv";
+    $("complete").checked = false; $("globalids").checked = false;
+    showError(""); updateDataSummary(); updateExample();
+  } catch (e) { showError(e.message); }
+};
+api("/api/state").then(async s => {
+  $("connection").dataset.mode = s.mode; $("mode").textContent = s.mode === "demo" ? "Демо · без LLM" : "LLM · OpenRouter";
+  configuredModel = s.model;
+  $("model-info").textContent = s.mode === "demo" ? "Локальные правила. Запросов к модели нет." : s.model;
+  showUsage(s.usage);
+  showMemory(s.memory);
+  if (s.memory.turns) {
+    fill(s.memory.brief); lastBrief = brief();
+    if (s.manifest) { $("manifest").value = JSON.stringify(s.manifest, null, 2); lastManifest = $("manifest").value; }
+    $("query").value = "Обнови план с учётом прежних условий."; updateDataSummary(); updateExample();
+  } else await sample("initial");
+}).catch(() => {
+  $("mode").textContent = "Нет соединения";
+  $("model-info").textContent = "Запустите python3 app.py в папке приложения.";
+  showError("Сервер недоступен. Запустите приложение и обновите страницу.");
+});
+</script>
+</body>
+</html>

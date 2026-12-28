@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.env.*
+!.env.example
+.DS_Store
+examples/live/
+
+
+.local/
+
+# Original local uploads; reviewed copies are in examples/submission/.
+/images/
+/report/
+/histoplan-session.json
+/histoplan-plan*.md
