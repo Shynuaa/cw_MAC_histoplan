@@ -12,6 +12,5 @@ examples/live/
 
 # Original local uploads; reviewed copies are in examples/submission/.
 /images/
-/report/
 /histoplan-session.json
 /histoplan-plan*.md
